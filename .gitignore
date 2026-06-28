@@ -1,0 +1,71 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Testing
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Prisma
+prisma/*.db
+prisma/*.db-journal
+
+# Docker
+docker-data/
+
+# Uploads & generated artifacts
+uploads/
+tmp/
+temp/
+*.local
+
+# CNC / export artifacts (local dev)
+exports/
+
+# Redis / MySQL local volumes
+.mysql-data/
+.redis-data/
+
+# Turbo / monorepo
+.turbo/
+
+# Misc
+*.pem
+.cache/
