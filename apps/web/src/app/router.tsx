@@ -14,6 +14,8 @@ import { ProjectSettingsPage } from '@/features/projects/pages/ProjectSettingsPa
 import { WorkspacePage } from '@/features/workspace/pages/WorkspacePage';
 import { RuleManagerPage } from '@/features/admin/rules/pages/RuleManagerPage';
 import { MaterialsAdminPage } from '@/features/admin/materials/pages/MaterialsAdminPage';
+import { PortalRoute } from '@/features/portal/pages/PortalRoute';
+import { BillingPage } from '@/features/billing/pages/BillingPage';
 import { MembersPage } from '@/features/settings/pages/MembersPage';
 import { OrgSettingsPage } from '@/features/settings/pages/OrgSettingsPage';
 
@@ -26,6 +28,8 @@ export function AppRouter() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         </Route>
+
+        <Route path="/portal/:token" element={<PortalRoute />} />
 
         <Route
           element={
@@ -76,6 +80,14 @@ export function AppRouter() {
               element={
                 <ProtectedRoute permission="org.invite">
                   <MembersPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="billing"
+              element={
+                <ProtectedRoute permission="billing.manage">
+                  <BillingPage />
                 </ProtectedRoute>
               }
             />

@@ -1,7 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import type { CreateProjectInput, UpdateProjectInput } from '@fmos/shared-validation';
 import type { QuoteStatus } from '@fmos/shared-constants';
-import { NotFoundError } from '../../lib/errors.js';
+import { NotFoundError, BusinessRuleError } from '../../lib/errors.js';
 import { AuditRepository } from '../identity/identity.repository.js';
 import { CapacityService } from '../billing/capacity.service.js';
 import { ProjectRepository } from './project.repository.js';
@@ -90,6 +90,9 @@ export class ProjectService {
     const existing = await this.projects.findById(orgId, id);
     if (!existing) {
       throw new NotFoundError('Project not found');
+    }
+    if (existing.quoteStatus === 'sent_to_factory') {
+      throw new BusinessRuleError('Cannot delete project after factory release');
     }
 
     await this.projects.softDelete(orgId, id);

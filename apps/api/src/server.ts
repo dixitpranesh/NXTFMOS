@@ -12,6 +12,10 @@ import rbacPlugin from './plugins/rbac.plugin.js';
 import { identityRoutes } from './modules/identity/identity.routes.js';
 import { tenancyRoutes } from './modules/tenancy/tenancy.routes.js';
 import { projectRoutes } from './modules/projects/project.routes.js';
+import { projectQuoteRoutes } from './modules/quotes/quote.routes.js';
+import { quoteRoutes } from './modules/quotes/quote.routes.js';
+import { portalRoutes } from './modules/portal/portal.routes.js';
+import { billingRoutes, paymentWebhookRoutes } from './modules/billing/billing.routes.js';
 import { spatialRoutes, spatialNodeRoutes } from './modules/spatial/spatial.routes.js';
 import { materialRoutes, inventoryRoutes } from './modules/materials/material.routes.js';
 import { adminRuleRoutes } from './modules/rules/rule.routes.js';
@@ -73,6 +77,7 @@ export async function buildServer() {
   await app.register(
     async (scope) => {
       await scope.register(projectRoutes);
+      await scope.register(projectQuoteRoutes);
       await scope.register(spatialRoutes);
     },
     { prefix: '/v1/projects' },
@@ -111,6 +116,34 @@ export async function buildServer() {
       await scope.register(adminRuleRoutes);
     },
     { prefix: '/v1/admin/rules' },
+  );
+
+  await app.register(
+    async (scope) => {
+      await scope.register(quoteRoutes);
+    },
+    { prefix: '/v1/quotes' },
+  );
+
+  await app.register(
+    async (scope) => {
+      await scope.register(portalRoutes);
+    },
+    { prefix: '/v1/portal' },
+  );
+
+  await app.register(
+    async (scope) => {
+      await scope.register(billingRoutes);
+    },
+    { prefix: '/v1/billing' },
+  );
+
+  await app.register(
+    async (scope) => {
+      await scope.register(paymentWebhookRoutes);
+    },
+    { prefix: '/v1/webhooks' },
   );
 
   app.addHook('onClose', async () => {

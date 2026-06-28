@@ -22,6 +22,7 @@ import { NodePropertiesPanel } from '../components/NodePropertiesPanel/NodePrope
 import { PanelInspector } from '../components/PanelInspector/PanelInspector';
 import { BOMPreviewPanel } from '../components/BOMPreviewPanel/BOMPreviewPanel';
 import { RuleWarningsPanel } from '../components/RuleWarningsPanel/RuleWarningsPanel';
+import { QuotePanel } from '../components/QuotePanel/QuotePanel';
 
 function defaultGeometry(type: SpatialNodeType, _parent?: SpatialNodeTree) {
   switch (type) {
@@ -55,7 +56,7 @@ export function WorkspacePage() {
   const { selectedNodeId, setSelectedNodeId } = useCanvasStore();
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'2d' | '3d'>('2d');
-  const [sidePanel, setSidePanel] = useState<'properties' | 'panels' | 'bom' | 'rules'>('properties');
+  const [sidePanel, setSidePanel] = useState<'properties' | 'panels' | 'bom' | 'rules' | 'quote'>('properties');
 
   const { data: projectData } = useQuery({
     queryKey: ['project', projectId],
@@ -229,7 +230,7 @@ export function WorkspacePage() {
 
         <aside className="flex w-72 flex-shrink-0 flex-col border-l border-slate-200 bg-white">
           <div className="flex border-b border-slate-200 text-xs">
-            {(['properties', 'panels', 'bom', 'rules'] as const).map((tab) => (
+            {(['properties', 'panels', 'bom', 'rules', 'quote'] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -253,6 +254,7 @@ export function WorkspacePage() {
             {sidePanel === 'panels' && <PanelInspector module={selectedNode} />}
             {sidePanel === 'bom' && <BOMPreviewPanel projectId={projectId} />}
             {sidePanel === 'rules' && <RuleWarningsPanel projectId={projectId} />}
+            {sidePanel === 'quote' && <QuotePanel projectId={projectId} editLocked={editLocked} />}
           </div>
         </aside>
       </div>

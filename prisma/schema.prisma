@@ -163,6 +163,8 @@ model Subscription {
 
   org  Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
   plan SubscriptionPlan @relation(fields: [planId], references: [id])
+  invoices Invoice[]
+  dunningEvents DunningEvent[]
 
   @@index([planId])
   @@index([status])
@@ -197,6 +199,7 @@ model Project {
 
   org          Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
   spatialNodes SpatialNode[]
+  quotes       Quote[]
 
   @@index([orgId])
   @@index([orgId, quoteStatus])
@@ -374,4 +377,158 @@ model BomAuditLog {
 
   @@index([orgId, projectId])
   @@map("bom_audit_logs")
+}
+
+model Quote {
+  id           String   @id @default(uuid())
+  orgId        String   @map("org_id")
+  projectId    String   @map("project_id")
+  status       String   @default("draft") @db.VarChar(50)
+  version      Int      @default(1)
+  taxableValue Decimal? @map("taxable_value") @db.Decimal(14, 2)
+  cgst         Decimal? @db.Decimal(14, 2)
+  sgst         Decimal? @db.Decimal(14, 2)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  project       Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  lineItems     QuoteLineItem[]
+  snapshots     StructuralSnapshot[]
+  revisionLogs  QuoteRevisionLog[]
+  portalTokens  PortalToken[]
+
+  @@index([orgId])
+  @@index([projectId, status])
+  @@map("quotes")
+}
+
+model QuoteLineItem {
+  id               String   @id @default(uuid())
+  orgId            String   @map("org_id")
+  quoteId          String   @map("quote_id")
+  itemType         String   @map("item_type") @db.VarChar(20)
+  referenceId      String   @map("reference_id") @db.VarChar(191)
+  description      String   @db.VarChar(500)
+  quantity         Decimal  @db.Decimal(14, 4)
+  baseRate         Decimal  @map("base_rate") @db.Decimal(12, 2)
+  marginMultiplier Decimal  @map("margin_multiplier") @db.Decimal(6, 4)
+  lineCost         Decimal  @map("line_cost") @db.Decimal(14, 2)
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  quote Quote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@index([quoteId])
+  @@index([orgId])
+  @@map("quote_line_items")
+}
+
+model StructuralSnapshot {
+  id           String   @id @default(uuid())
+  orgId        String   @map("org_id")
+  quoteId      String   @map("quote_id")
+  snapshotJson Json     @map("snapshot_json")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  quote Quote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@index([quoteId])
+  @@map("structural_snapshots")
+}
+
+model QuoteRevisionLog {
+  id         String   @id @default(uuid())
+  orgId      String   @map("org_id")
+  quoteId    String   @map("quote_id")
+  actorId    String?  @map("actor_id")
+  actorType  String   @map("actor_type") @db.VarChar(20)
+  action     String   @db.VarChar(50)
+  fromStatus String?  @map("from_status") @db.VarChar(50)
+  toStatus   String?  @map("to_status") @db.VarChar(50)
+  comment    String?  @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  quote Quote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@index([quoteId, createdAt])
+  @@map("quote_revision_logs")
+}
+
+model PortalToken {
+  id          String    @id @default(uuid())
+  orgId       String    @map("org_id")
+  quoteId     String    @map("quote_id")
+  tokenHash   String    @unique @map("token_hash") @db.VarChar(64)
+  clientEmail String    @map("client_email") @db.VarChar(255)
+  expiresAt   DateTime  @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  quote       Quote              @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  otpAttempts PortalOtpAttempt[]
+
+  @@index([orgId])
+  @@index([quoteId])
+  @@map("portal_tokens")
+}
+
+model PortalOtpAttempt {
+  id             String    @id @default(uuid())
+  portalTokenId  String    @map("portal_token_id")
+  otpHash        String    @map("otp_hash") @db.VarChar(64)
+  expiresAt      DateTime  @map("expires_at")
+  verifyAttempts Int       @default(0) @map("verify_attempts")
+  verifiedAt     DateTime? @map("verified_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  portalToken PortalToken @relation(fields: [portalTokenId], references: [id], onDelete: Cascade)
+
+  @@index([portalTokenId])
+  @@map("portal_otp_attempts")
+}
+
+model Invoice {
+  id             String    @id @default(uuid())
+  orgId          String    @map("org_id")
+  subscriptionId String    @map("subscription_id")
+  amountCents    Int       @map("amount_cents")
+  currency       String    @default("INR") @db.VarChar(3)
+  status         String    @default("pending") @db.VarChar(20)
+  provider       String    @default("stub") @db.VarChar(20)
+  providerRef    String?   @map("provider_ref") @db.VarChar(255)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  paidAt         DateTime? @map("paid_at")
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([subscriptionId])
+  @@map("invoices")
+}
+
+model DunningEvent {
+  id             String    @id @default(uuid())
+  orgId          String    @map("org_id")
+  subscriptionId String    @map("subscription_id")
+  stage          String    @db.VarChar(20)
+  scheduledAt    DateTime  @map("scheduled_at")
+  processedAt    DateTime? @map("processed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId, scheduledAt])
+  @@index([processedAt])
+  @@map("dunning_events")
+}
+
+model QuoteTransitionIdempotency {
+  id             String   @id @default(uuid())
+  orgId          String   @map("org_id")
+  quoteId        String   @map("quote_id")
+  idempotencyKey String   @map("idempotency_key") @db.VarChar(128)
+  responseJson   Json     @map("response_json")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@unique([quoteId, idempotencyKey])
+  @@map("quote_transition_idempotency")
 }
