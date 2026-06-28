@@ -1,35 +1,46 @@
-# NXTFMOS
+# FMOS — Next Gen Furniture Manufacturing Operating System
 
-**Next Gen Furniture Manufacturing Operating System (FMOS)**
+Multi-tenant SaaS platform for the modular furniture and interior design industry.
 
-Multi-tenant SaaS platform for the modular furniture and interior design industry — unifying 2D/3D design, parametric engineering, quoting, sheet nesting, and CNC manufacturing outputs in a single digital thread.
+## Status
 
-## Repository Status
+**Phase 0 (Foundation) and Phase 1 (Spatial Core) implemented** — auth, tenancy, RBAC, projects, spatial hierarchy, and 2D Konva canvas.
 
-This repository is in the **planning and documentation phase**. Application code has not been scaffolded yet.
+## Quick Start
+
+See [Development Setup Guide](docs/DEV-SETUP.md).
+
+```bash
+docker compose -f infrastructure/docker/docker-compose.yml up -d
+npx tsx scripts/generate-jwt-keys.ts
+npm install
+npx prisma migrate dev
+npm run db:seed
+npm run dev
+```
+
+- **API:** http://localhost:3001
+- **Web:** http://localhost:5173
 
 ## Documentation
 
 | Document | Description |
 |----------|-------------|
-| [FRD](docs/FRD-Functional-Requirements-Document.md) | Functional Requirements Document |
-| [SRS](docs/SRS-Software-Requirements-Specification.md) | Software Requirements Specification |
-| [TDD](docs/Technical-Design-Document.md) | Technical Design Document |
-| [Implementation Plan](docs/implementation-plan/00-MASTER-INDEX.md) | Master implementation blueprint |
+| [FRD](docs/FRD-Functional-Requirements-Document.md) | Functional Requirements |
+| [SRS](docs/SRS-Software-Requirements-Specification.md) | Software Requirements |
+| [TDD](docs/Technical-Design-Document.md) | Technical Design |
+| [Implementation Plan](docs/implementation-plan/00-MASTER-INDEX.md) | Master Blueprint |
+| [Dev Setup](docs/DEV-SETUP.md) | Local development guide |
 
-## Target Technology Stack
+## Stack
 
 | Layer | Technology |
 |-------|------------|
-| Frontend | React, TypeScript, Tailwind CSS, Konva.js, Three.js |
-| Backend | Node.js, Fastify, Prisma |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS |
+| Backend | Node.js, Fastify 5, Prisma |
 | Database | MySQL 8+ |
-| Cache / Jobs | Redis, BullMQ |
-| Storage | S3-compatible object storage |
-
-## Getting Started
-
-Implementation begins with Phase 0 (Foundation) per the [Implementation Roadmap](docs/implementation-plan/07-PHASE-10-IMPLEMENTATION-ROADMAP.md).
+| Cache | Redis 7 |
+| Storage | MinIO (S3-compatible) |
 
 ## License
 
