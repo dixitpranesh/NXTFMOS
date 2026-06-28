@@ -49,3 +49,4 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type InviteMemberInput = z.infer<typeof inviteMemberSchema>;
 export type AcceptInviteInput = z.infer<typeof acceptInviteSchema>;
 export * from './spatial.js';
+export * from './engineering.js';

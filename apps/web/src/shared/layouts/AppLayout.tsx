@@ -1,5 +1,6 @@
 import { Outlet, Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/stores/auth-store';
+import { PermissionGate } from '@/shared/components/PermissionGate';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard' },
@@ -42,6 +43,30 @@ export function AppLayout() {
               {item.label}
             </NavLink>
           ))}
+          <PermissionGate permission="rules.manage">
+            <NavLink
+              to="/admin/rules"
+              className={({ isActive }) =>
+                `block rounded-lg px-3 py-2 text-sm font-medium ${
+                  isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100'
+                }`
+              }
+            >
+              Rules
+            </NavLink>
+          </PermissionGate>
+          <PermissionGate permission="materials.manage">
+            <NavLink
+              to="/admin/materials"
+              className={({ isActive }) =>
+                `block rounded-lg px-3 py-2 text-sm font-medium ${
+                  isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100'
+                }`
+              }
+            >
+              Materials
+            </NavLink>
+          </PermissionGate>
           <NavLink
             to="/settings/members"
             className={({ isActive }) =>

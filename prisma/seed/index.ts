@@ -6,6 +6,7 @@ import {
   SUBSCRIPTION_PLAN_CODES,
   SYSTEM_ROLE_NAMES,
 } from '@fmos/shared-constants';
+import { seedEngineering } from './engineering.js';
 
 const prisma = new PrismaClient();
 
@@ -73,6 +74,7 @@ async function main() {
   console.log('Starting FMOS database seed...');
   await seedRoles();
   await seedSubscriptionPlans();
+  await seedEngineering(prisma);
   console.log(`Verified ${PERMISSION_CODES.length} permission codes defined`);
   console.log('Seed completed successfully');
 }

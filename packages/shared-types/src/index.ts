@@ -72,3 +72,4 @@ export interface InviteResponse {
 }
 
 export * from './spatial.js';
+export * from './engineering.js';

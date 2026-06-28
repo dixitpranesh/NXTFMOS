@@ -5,6 +5,7 @@ import { ConflictError, NotFoundError } from '../../lib/errors.js';
 import { AuditRepository } from '../identity/identity.repository.js';
 import { CapacityService } from '../billing/capacity.service.js';
 import { ProjectRepository } from '../projects/project.repository.js';
+import { PanelService } from '../panels/panel.service.js';
 import { SpatialRepository } from './spatial.repository.js';
 import { buildSpatialTree } from './spatial.tree-builder.js';
 import {
@@ -18,12 +19,14 @@ export class SpatialService {
   private readonly projects: ProjectRepository;
   private readonly audit: AuditRepository;
   private readonly capacity: CapacityService;
+  private readonly panels: PanelService;
 
   constructor(prisma: PrismaClient) {
     this.spatial = new SpatialRepository(prisma);
     this.projects = new ProjectRepository(prisma);
     this.audit = new AuditRepository(prisma);
     this.capacity = new CapacityService(prisma);
+    this.panels = new PanelService(prisma);
   }
 
   async getTree(orgId: string, projectId: string) {
@@ -88,7 +91,17 @@ export class SpatialService {
       payload: { nodeType: input.nodeType, projectId },
     });
 
-    return { node: this.spatial.toApi(node) };
+    let panels: Awaited<ReturnType<PanelService['generateForModule']>>['panels'] | undefined;
+    if (input.nodeType === 'module') {
+      try {
+        const generated = await this.panels.generateForModule(orgId, node.id);
+        panels = generated.panels;
+      } catch {
+        panels = undefined;
+      }
+    }
+
+    return { node: this.spatial.toApi(node), panels };
   }
 
   async updateNode(orgId: string, userId: string, nodeId: string, input: UpdateSpatialNodeInput) {
@@ -138,7 +151,17 @@ export class SpatialService {
       entityId: nodeId,
     });
 
-    return { node: this.spatial.toApi(updated) };
+    let panels: Awaited<ReturnType<PanelService['generateForModule']>>['panels'] | undefined;
+    if (nodeType === 'module') {
+      try {
+        const generated = await this.panels.generateForModule(orgId, nodeId);
+        panels = generated.panels;
+      } catch {
+        panels = undefined;
+      }
+    }
+
+    return { node: this.spatial.toApi(updated), panels };
   }
 
   async deleteNode(orgId: string, userId: string, nodeId: string) {

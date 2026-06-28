@@ -13,10 +13,15 @@ import {
 } from '../services/spatial-api';
 import { buildAttachmentRef } from '../lib/snapping';
 import { useCanvasStore } from '../stores/canvas-store';
+import { useSpatialSync } from '../hooks/useSpatialSync';
 import { ToolbarPanel } from '../components/Toolbar/ToolbarPanel';
 import { Canvas2D } from '../components/Canvas2D/Canvas2D';
+import { Viewport3D } from '../components/Viewport3D/Viewport3D';
 import { HierarchyTree } from '../components/HierarchyTree/HierarchyTree';
 import { NodePropertiesPanel } from '../components/NodePropertiesPanel/NodePropertiesPanel';
+import { PanelInspector } from '../components/PanelInspector/PanelInspector';
+import { BOMPreviewPanel } from '../components/BOMPreviewPanel/BOMPreviewPanel';
+import { RuleWarningsPanel } from '../components/RuleWarningsPanel/RuleWarningsPanel';
 
 function defaultGeometry(type: SpatialNodeType, _parent?: SpatialNodeTree) {
   switch (type) {
@@ -49,6 +54,8 @@ export function WorkspacePage() {
   const queryClient = useQueryClient();
   const { selectedNodeId, setSelectedNodeId } = useCanvasStore();
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'2d' | '3d'>('2d');
+  const [sidePanel, setSidePanel] = useState<'properties' | 'panels' | 'bom' | 'rules'>('properties');
 
   const { data: projectData } = useQuery({
     queryKey: ['project', projectId],
@@ -69,6 +76,8 @@ export function WorkspacePage() {
 
   const selectedNode = flatNodes.find((n) => n.id === selectedNodeId) ?? null;
   const editLocked = projectData?.editLocked ?? false;
+
+  useSpatialSync(flatNodes);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['spatial-tree', projectId] });
 
@@ -127,6 +136,7 @@ export function WorkspacePage() {
       nodeType: 'module',
       geometry,
       attachmentRefV3,
+      metadata: { furnitureType: 'base_cabinet' },
     });
   };
 
@@ -182,21 +192,68 @@ export function WorkspacePage() {
           />
         </aside>
 
-        <main className="flex flex-1 flex-col p-4">
-          <Canvas2D
-            nodes={flatNodes}
-            selectedRoomId={selectedRoomId}
-            onCreateWall={handleCreateWall}
-            onCreateModule={handleCreateModule}
-          />
+        <main className="flex flex-1 flex-col gap-2 p-4">
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab('2d')}
+              className={`rounded px-3 py-1 text-xs font-medium ${
+                activeTab === '2d' ? 'bg-brand-600 text-white' : 'bg-white text-slate-700'
+              }`}
+            >
+              2D Canvas
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('3d')}
+              className={`rounded px-3 py-1 text-xs font-medium ${
+                activeTab === '3d' ? 'bg-brand-600 text-white' : 'bg-white text-slate-700'
+              }`}
+            >
+              3D View
+            </button>
+          </div>
+          <div className="flex flex-1 flex-col overflow-hidden">
+            {activeTab === '2d' ? (
+              <Canvas2D
+                nodes={flatNodes}
+                selectedRoomId={selectedRoomId}
+                onCreateWall={handleCreateWall}
+                onCreateModule={handleCreateModule}
+              />
+            ) : (
+              <Viewport3D nodes={flatNodes} selectedNodeId={selectedNodeId} />
+            )}
+          </div>
         </main>
 
-        <aside className="w-72 flex-shrink-0 overflow-y-auto border-l border-slate-200 bg-white">
-          <NodePropertiesPanel
-            projectId={projectId}
-            node={selectedNode}
-            editLocked={editLocked}
-          />
+        <aside className="flex w-72 flex-shrink-0 flex-col border-l border-slate-200 bg-white">
+          <div className="flex border-b border-slate-200 text-xs">
+            {(['properties', 'panels', 'bom', 'rules'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setSidePanel(tab)}
+                className={`flex-1 px-2 py-2 capitalize ${
+                  sidePanel === tab ? 'border-b-2 border-brand-600 text-brand-700' : 'text-slate-600'
+                }`}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            {sidePanel === 'properties' && (
+              <NodePropertiesPanel
+                projectId={projectId}
+                node={selectedNode}
+                editLocked={editLocked}
+              />
+            )}
+            {sidePanel === 'panels' && <PanelInspector module={selectedNode} />}
+            {sidePanel === 'bom' && <BOMPreviewPanel projectId={projectId} />}
+            {sidePanel === 'rules' && <RuleWarningsPanel projectId={projectId} />}
+          </div>
         </aside>
       </div>
     </div>

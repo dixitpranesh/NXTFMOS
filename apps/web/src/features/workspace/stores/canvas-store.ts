@@ -9,10 +9,12 @@ interface CanvasState {
   activeTool: CanvasTool;
   wallDraftStart: { x: number; y: number } | null;
   isSaving: boolean;
+  syncedGeometry: Record<string, Record<string, unknown>>;
   setSelectedNodeId: (id: string | null) => void;
   setActiveTool: (tool: CanvasTool) => void;
   setWallDraftStart: (point: { x: number; y: number } | null) => void;
   setIsSaving: (saving: boolean) => void;
+  setSyncedGeometry: (nodeId: string, geometry: Record<string, unknown>) => void;
 }
 
 export const useCanvasStore = create<CanvasState>((set) => ({
@@ -20,10 +22,15 @@ export const useCanvasStore = create<CanvasState>((set) => ({
   activeTool: 'select',
   wallDraftStart: null,
   isSaving: false,
+  syncedGeometry: {},
   setSelectedNodeId: (id) => set({ selectedNodeId: id }),
   setActiveTool: (tool) => set({ activeTool: tool, wallDraftStart: null }),
   setWallDraftStart: (point) => set({ wallDraftStart: point }),
   setIsSaving: (isSaving) => set({ isSaving }),
+  setSyncedGeometry: (nodeId, geometry) =>
+    set((s) => ({
+      syncedGeometry: { ...s.syncedGeometry, [nodeId]: geometry },
+    })),
 }));
 
 export const NODE_TYPE_LABELS: Record<SpatialNodeType, string> = {

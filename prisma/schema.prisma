@@ -23,6 +23,9 @@ model Organization {
   invites      InviteToken[]
   subscription Subscription?
   projects     Project[]
+  materials    Material[]
+  ruleRegistries RuleRegistry[]
+  bomAuditLogs BomAuditLog[]
 
   @@map("organizations")
 }
@@ -216,9 +219,159 @@ model SpatialNode {
   project  Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
   parent   SpatialNode? @relation("NodeHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
   children SpatialNode[] @relation("NodeHierarchy")
+  panels   Panel[]
 
   @@index([orgId, projectId])
   @@index([parentId])
   @@index([nodeType])
   @@map("spatial_nodes")
+}
+
+model GlobalMaterial {
+  id                String   @id @default(uuid())
+  code              String   @unique @db.VarChar(100)
+  name              String   @db.VarChar(255)
+  density           Decimal? @db.Decimal(10, 4)
+  laminateThickness Decimal? @map("laminate_thickness") @db.Decimal(10, 2)
+  baseRate          Decimal  @map("base_rate") @db.Decimal(12, 2)
+  metadata          Json     @default("{}")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  materials Material[]
+
+  @@map("global_materials")
+}
+
+model Material {
+  id               String   @id @default(uuid())
+  orgId            String   @map("org_id")
+  globalMaterialId String?  @map("global_material_id")
+  name             String   @db.VarChar(255)
+  overrideRate     Decimal? @map("override_rate") @db.Decimal(12, 2)
+  overrideMetadata Json     @default("{}") @map("override_metadata")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  org       Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  global    GlobalMaterial?     @relation(fields: [globalMaterialId], references: [id])
+  panels    Panel[]
+  inventory MaterialInventory[]
+
+  @@index([orgId])
+  @@map("materials")
+}
+
+model MaterialInventory {
+  id           String   @id @default(uuid())
+  orgId        String   @map("org_id")
+  materialId   String   @map("material_id")
+  sheetLength  Decimal  @default(2440) @map("sheet_length") @db.Decimal(10, 2)
+  sheetWidth   Decimal  @default(1220) @map("sheet_width") @db.Decimal(10, 2)
+  quantity     Int      @default(0)
+  reorderLevel Int      @default(10) @map("reorder_level")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, materialId])
+  @@index([orgId])
+  @@map("material_inventory")
+}
+
+model GlobalRuleCatalog {
+  id                    String   @id @default(uuid())
+  furnitureType         String   @unique @map("furniture_type") @db.VarChar(100)
+  displayName           String   @map("display_name") @db.VarChar(255)
+  manufacturingRuleJson Json     @map("manufacturing_rule_json")
+  schemaVersion         String   @map("schema_version") @db.VarChar(20)
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  @@map("global_rule_catalog")
+}
+
+model RuleRegistry {
+  id                    String   @id @default(uuid())
+  orgId                   String?  @map("org_id")
+  furnitureType           String   @map("furniture_type") @db.VarChar(100)
+  manufacturingRuleJson   Json     @map("manufacturing_rule_json")
+  schemaVersion           String   @map("schema_version") @db.VarChar(20)
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  org Organization? @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, furnitureType])
+  @@map("rule_registries")
+}
+
+model HardwareCatalog {
+  id        String   @id @default(uuid())
+  orgId     String?  @map("org_id")
+  sku       String   @db.VarChar(100)
+  name      String   @db.VarChar(255)
+  unitRate  Decimal  @map("unit_rate") @db.Decimal(12, 2)
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([orgId])
+  @@index([sku])
+  @@map("hardware_catalog")
+}
+
+model BillingMatrix {
+  id               String   @id @default(uuid())
+  orgId            String?  @map("org_id")
+  name             String   @db.VarChar(100)
+  marginMultiplier Decimal  @map("margin_multiplier") @db.Decimal(6, 4)
+  gstRatePercent   Decimal  @map("gst_rate_percent") @db.Decimal(5, 2)
+  laborRatePerSqFt Decimal? @map("labor_rate_per_sqft") @db.Decimal(12, 2)
+  matrixJson       Json     @default("{}") @map("matrix_json")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@index([orgId])
+  @@map("billing_matrices")
+}
+
+model Panel {
+  id           String   @id @default(uuid())
+  orgId        String   @map("org_id")
+  moduleId     String   @map("module_id")
+  panelRole    String   @map("panel_role") @db.VarChar(20)
+  lengthMm     Decimal  @map("length_mm") @db.Decimal(10, 2)
+  widthMm      Decimal  @map("width_mm") @db.Decimal(10, 2)
+  thicknessMm  Decimal  @map("thickness_mm") @db.Decimal(10, 2)
+  grainVector  String?  @map("grain_vector") @db.VarChar(20)
+  materialId   String?  @map("material_id")
+  edgeBand     Json     @default("{}") @map("edge_band")
+  boringPoints Json     @default("[]") @map("boring_points")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  module   SpatialNode @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  material Material?   @relation(fields: [materialId], references: [id])
+
+  @@index([moduleId])
+  @@index([orgId])
+  @@map("panels")
+}
+
+model BomAuditLog {
+  id             String   @id @default(uuid())
+  orgId          String   @map("org_id")
+  projectId      String   @map("project_id")
+  previewHash    String   @map("preview_hash") @db.VarChar(128)
+  serverHash     String   @map("server_hash") @db.VarChar(128)
+  hasDiscrepancy Boolean  @default(false) @map("has_discrepancy")
+  details        Json?
+  createdBy      String?  @map("created_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, projectId])
+  @@map("bom_audit_logs")
 }

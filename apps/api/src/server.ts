@@ -13,6 +13,9 @@ import { identityRoutes } from './modules/identity/identity.routes.js';
 import { tenancyRoutes } from './modules/tenancy/tenancy.routes.js';
 import { projectRoutes } from './modules/projects/project.routes.js';
 import { spatialRoutes, spatialNodeRoutes } from './modules/spatial/spatial.routes.js';
+import { materialRoutes, inventoryRoutes } from './modules/materials/material.routes.js';
+import { adminRuleRoutes } from './modules/rules/rule.routes.js';
+import { modulePanelRoutes } from './modules/panels/panel.routes.js';
 
 export async function buildServer() {
   const app = Fastify({
@@ -80,6 +83,34 @@ export async function buildServer() {
       await scope.register(spatialNodeRoutes);
     },
     { prefix: '/v1/nodes' },
+  );
+
+  await app.register(
+    async (scope) => {
+      await scope.register(modulePanelRoutes);
+    },
+    { prefix: '/v1/modules' },
+  );
+
+  await app.register(
+    async (scope) => {
+      await scope.register(materialRoutes);
+    },
+    { prefix: '/v1/materials' },
+  );
+
+  await app.register(
+    async (scope) => {
+      await scope.register(inventoryRoutes);
+    },
+    { prefix: '/v1/inventory' },
+  );
+
+  await app.register(
+    async (scope) => {
+      await scope.register(adminRuleRoutes);
+    },
+    { prefix: '/v1/admin/rules' },
   );
 
   app.addHook('onClose', async () => {

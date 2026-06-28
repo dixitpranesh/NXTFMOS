@@ -12,6 +12,8 @@ import { ProjectListPage } from '@/features/projects/pages/ProjectListPage';
 import { ProjectCreatePage } from '@/features/projects/pages/ProjectCreatePage';
 import { ProjectSettingsPage } from '@/features/projects/pages/ProjectSettingsPage';
 import { WorkspacePage } from '@/features/workspace/pages/WorkspacePage';
+import { RuleManagerPage } from '@/features/admin/rules/pages/RuleManagerPage';
+import { MaterialsAdminPage } from '@/features/admin/materials/pages/MaterialsAdminPage';
 import { MembersPage } from '@/features/settings/pages/MembersPage';
 import { OrgSettingsPage } from '@/features/settings/pages/OrgSettingsPage';
 
@@ -39,6 +41,22 @@ export function AppRouter() {
             element={
               <ProtectedRoute permission="projects.create">
                 <ProjectCreatePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/rules"
+            element={
+              <ProtectedRoute permission="rules.manage">
+                <RuleManagerPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/materials"
+            element={
+              <ProtectedRoute permission="materials.manage">
+                <MaterialsAdminPage />
               </ProtectedRoute>
             }
           />
