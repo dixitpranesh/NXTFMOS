@@ -42,6 +42,16 @@ export function errorHandler(
     });
   }
 
+  if ('statusCode' in error && typeof error.statusCode === 'number' && error.statusCode < 500) {
+    return sendProblem(reply, {
+      type: 'https://fmos.io/errors/client',
+      title: error.message || 'Bad Request',
+      status: error.statusCode,
+      detail: error.message,
+      instance: correlationId,
+    });
+  }
+
   request.log.error(error);
 
   return sendProblem(reply, {

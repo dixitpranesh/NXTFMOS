@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { updateProjectSchema, type UpdateProjectInput } from '@fmos/shared-validation';
 import { useAuthStore } from '@/features/auth/stores/auth-store';
-import { deleteProject, getProject, updateProject } from '../services/project-api';
+import { deleteProject, exportFloorPlan, getProject, updateProject } from '../services/project-api';
 import { PermissionGate } from '@/shared/components/PermissionGate';
 
 export function ProjectSettingsPage() {
@@ -38,6 +38,20 @@ export function ProjectSettingsPage() {
     mutationFn: () => deleteProject(token!, projectId),
     onSuccess: () => navigate('/projects'),
   });
+
+  const handleExport = async (format: 'dxf' | 'svg' | 'png') => {
+    try {
+      const { blob, fileName } = await exportFloorPlan(token!, projectId, format);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = fileName;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setMessage('Floor plan export failed.');
+    }
+  };
 
   if (isLoading) {
     return <div className="animate-pulse h-32 rounded-xl bg-slate-200" />;
@@ -76,6 +90,25 @@ export function ProjectSettingsPage() {
           </button>
         </PermissionGate>
       </form>
+
+      <PermissionGate permission="projects.read">
+        <div className="mt-8 rounded-xl border bg-white p-6">
+          <h2 className="font-semibold text-slate-900">Floor plan export</h2>
+          <p className="mt-1 text-sm text-slate-600">Download project layout (REQ-CAD-006)</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {(['svg', 'dxf', 'png'] as const).map((format) => (
+              <button
+                key={format}
+                type="button"
+                onClick={() => handleExport(format)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Export {format.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        </div>
+      </PermissionGate>
 
       <PermissionGate permission="projects.delete">
         <div className="mt-8 rounded-xl border border-red-200 bg-red-50 p-6">

@@ -17,13 +17,14 @@ interface RequestOptions extends RequestInit {
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { token, headers, ...rest } = options;
+  const { token, headers, body, ...rest } = options;
 
   const response = await fetch(`${API_BASE}${path}`, {
     ...rest,
+    body,
     credentials: 'include',
     headers: {
-      'Content-Type': 'application/json',
+      ...(body != null ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...headers,
     },

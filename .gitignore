@@ -58,6 +58,7 @@ temp/
 
 # CNC / export artifacts (local dev)
 exports/
+storage/
 
 # Redis / MySQL local volumes
 .mysql-data/

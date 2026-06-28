@@ -20,6 +20,18 @@ import { spatialRoutes, spatialNodeRoutes } from './modules/spatial/spatial.rout
 import { materialRoutes, inventoryRoutes } from './modules/materials/material.routes.js';
 import { adminRuleRoutes } from './modules/rules/rule.routes.js';
 import { modulePanelRoutes } from './modules/panels/panel.routes.js';
+import {
+  projectOptimizeRoutes,
+  optimizationRoutes,
+  exportDownloadRoutes,
+} from './modules/nesting/nesting.routes.js';
+import { getNestingQueue, closeNestingQueue } from './modules/nesting/nesting.queue.js';
+import { closeRedisClient } from './lib/redis.client.js';
+import { apiKeyRoutes, webhookRoutes, projectEventsRoutes } from './modules/integrations/integration.routes.js';
+import { templateRoutes } from './modules/templates/template.routes.js';
+import { gdprRoutes, platformRoutes } from './modules/gdpr/gdpr.routes.js';
+import { configRoutes, globalCatalogRoutes } from './modules/config/config.routes.js';
+import { laminateRoutes, laminateFileRoutes } from './modules/laminates/laminate.routes.js';
 
 export async function buildServer() {
   const app = Fastify({
@@ -38,7 +50,10 @@ export async function buildServer() {
 
   app.setErrorHandler(errorHandler);
 
-  await app.register(helmet, { contentSecurityPolicy: false });
+  await app.register(helmet, {
+    contentSecurityPolicy: env.isProduction,
+    hsts: env.isProduction,
+  });
   await app.register(cors, {
     origin: env.CORS_ORIGIN,
     credentials: true,
@@ -62,6 +77,10 @@ export async function buildServer() {
 
   await app.register(
     async (authScope) => {
+      await authScope.register(rateLimit, {
+        max: 10,
+        timeWindow: '1 minute',
+      });
       await authScope.register(identityRoutes);
     },
     { prefix: '/v1/auth' },
@@ -70,14 +89,74 @@ export async function buildServer() {
   await app.register(
     async (orgScope) => {
       await orgScope.register(tenancyRoutes);
+      await orgScope.register(gdprRoutes);
     },
     { prefix: '/v1/organizations' },
   );
 
   await app.register(
     async (scope) => {
+      await scope.register(apiKeyRoutes);
+    },
+    { prefix: '/v1/api-keys' },
+  );
+
+  await app.register(
+    async (scope) => {
+      await scope.register(webhookRoutes);
+      await scope.register(paymentWebhookRoutes);
+    },
+    { prefix: '/v1/webhooks' },
+  );
+
+  await app.register(
+    async (scope) => {
+      await scope.register(templateRoutes);
+    },
+    { prefix: '/v1/templates' },
+  );
+
+  await app.register(
+    async (scope) => {
+      await scope.register(configRoutes);
+    },
+    { prefix: '/v1/config' },
+  );
+
+  await app.register(
+    async (scope) => {
+      await scope.register(globalCatalogRoutes);
+    },
+    { prefix: '/v1/catalog' },
+  );
+
+  await app.register(
+    async (scope) => {
+      await scope.register(laminateRoutes);
+    },
+    { prefix: '/v1/laminates' },
+  );
+
+  await app.register(
+    async (scope) => {
+      await scope.register(laminateFileRoutes);
+    },
+    { prefix: '/v1/laminates/files' },
+  );
+
+  await app.register(
+    async (scope) => {
+      await scope.register(platformRoutes);
+    },
+    { prefix: '/v1/platform' },
+  );
+
+  await app.register(
+    async (scope) => {
       await scope.register(projectRoutes);
       await scope.register(projectQuoteRoutes);
+      await scope.register(projectOptimizeRoutes);
+      await scope.register(projectEventsRoutes);
       await scope.register(spatialRoutes);
     },
     { prefix: '/v1/projects' },
@@ -127,6 +206,20 @@ export async function buildServer() {
 
   await app.register(
     async (scope) => {
+      await scope.register(optimizationRoutes);
+    },
+    { prefix: '/v1/optimization' },
+  );
+
+  await app.register(
+    async (scope) => {
+      await scope.register(exportDownloadRoutes);
+    },
+    { prefix: '/v1/exports' },
+  );
+
+  await app.register(
+    async (scope) => {
       await scope.register(portalRoutes);
     },
     { prefix: '/v1/portal' },
@@ -139,14 +232,13 @@ export async function buildServer() {
     { prefix: '/v1/billing' },
   );
 
-  await app.register(
-    async (scope) => {
-      await scope.register(paymentWebhookRoutes);
-    },
-    { prefix: '/v1/webhooks' },
-  );
+  if (!env.isTest) {
+    await getNestingQueue(prisma, app.log).start();
+  }
 
   app.addHook('onClose', async () => {
+    await closeNestingQueue();
+    await closeRedisClient();
     await prisma.$disconnect();
   });
 

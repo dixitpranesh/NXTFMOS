@@ -7,6 +7,7 @@ import { BusinessRuleError, NotFoundError } from '../../lib/errors.js';
 import { generateSecureToken, hashToken } from '../../lib/crypto.js';
 import { env } from '../../config/env.js';
 import { AuditRepository } from '../identity/identity.repository.js';
+import { emitQuoteStatusChanged } from '../integrations/integration-events.js';
 import { MemberRepository } from '../tenancy/tenancy.repository.js';
 import { ProjectRepository } from '../projects/project.repository.js';
 import { BomService } from '../bom/bom.service.js';
@@ -179,6 +180,8 @@ export class QuoteService {
     if (idempotencyKey) {
       await this.quotes.saveIdempotency(orgId, quoteId, idempotencyKey, response);
     }
+
+    void emitQuoteStatusChanged(this.prisma, orgId, quote.projectId, quoteId, target);
 
     return response;
   }

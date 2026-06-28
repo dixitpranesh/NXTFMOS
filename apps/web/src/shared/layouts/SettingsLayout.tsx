@@ -2,8 +2,10 @@ import { Outlet, NavLink } from 'react-router-dom';
 import { PermissionGate } from '@/shared/components/PermissionGate';
 
 const settingsNav = [
-  { to: '/settings/org', label: 'Organization' },
-  { to: '/settings/members', label: 'Members' },
+  { to: '/settings/org', label: 'Organization', permission: 'org.manage' as const },
+  { to: '/settings/members', label: 'Members', permission: 'org.invite' as const },
+  { to: '/settings/integrations', label: 'Integrations', permission: 'org.manage' as const },
+  { to: '/settings/data-export', label: 'Data export', permission: 'billing.manage' as const },
   { to: '/settings/billing', label: 'Billing', permission: 'billing.manage' as const },
 ];
 

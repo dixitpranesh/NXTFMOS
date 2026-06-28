@@ -135,6 +135,8 @@ export class BillingService {
       payload: { planCode },
     });
 
+    await this.capacity.invalidatePlanLimits(orgId);
+
     return this.getSubscription(orgId);
   }
 

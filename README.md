@@ -4,7 +4,7 @@ Multi-tenant SaaS platform for the modular furniture and interior design industr
 
 ## Status
 
-**Phase 0 (Foundation) and Phase 1 (Spatial Core) implemented** — auth, tenancy, RBAC, projects, spatial hierarchy, and 2D Konva canvas.
+**Phases 0–6 implemented** — through enterprise features and hardening (performance cache, security tests, E2E, UAT docs).
 
 ## Quick Start
 
@@ -31,6 +31,11 @@ npm run dev
 | [TDD](docs/Technical-Design-Document.md) | Technical Design |
 | [Implementation Plan](docs/implementation-plan/00-MASTER-INDEX.md) | Master Blueprint |
 | [Dev Setup](docs/DEV-SETUP.md) | Local development guide |
+| [Deployment Runbook](docs/DEPLOYMENT-RUNBOOK.md) | Production deployment |
+| [UAT Checklist](docs/UAT-CHECKLIST.md) | Stakeholder acceptance |
+| [User Documentation](docs/user-documentation/00-INDEX.md) | User guides, SOPs, training, happy paths |
+| [Legacy Config Migration](docs/migration/LEGACY-CONFIG-MIGRATION.md) | FMOS V2 → Next Gen data migration |
+| [Greenlam Catalog](docs/migration/GREENLAM-CATALOG.md) | Laminate catalog integration from FMOS V2 |
 
 ## Stack
 

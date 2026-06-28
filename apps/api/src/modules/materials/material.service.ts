@@ -2,6 +2,7 @@ import type { PrismaClient } from '@prisma/client';
 import type { ApiMaterial, ApiMaterialInventory } from '@fmos/shared-types';
 import type { CreateMaterialInput, UpdateInventoryInput } from '@fmos/shared-validation';
 import { NotFoundError } from '../../lib/errors.js';
+import { cacheKeys, cacheTtl, getCacheService } from '../../lib/cache.service.js';
 
 export class MaterialRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -133,12 +134,22 @@ export class MaterialService {
   }
 
   async list(orgId: string) {
+    const cache = getCacheService();
+    const cacheKey = cacheKeys.materials(orgId);
+    const cached = await cache.get<{ materials: ApiMaterial[] }>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
     const materials = await this.repo.listByOrg(orgId);
-    return { materials: materials.map((m) => this.repo.toApi(m)) };
+    const result = { materials: materials.map((m) => this.repo.toApi(m)) };
+    await cache.set(cacheKey, result, cacheTtl.materials);
+    return result;
   }
 
   async create(orgId: string, input: CreateMaterialInput) {
     const material = await this.repo.create(orgId, input);
+    await getCacheService().del(cacheKeys.materials(orgId));
     return { material: this.repo.toApi(material) };
   }
 

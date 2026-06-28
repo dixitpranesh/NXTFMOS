@@ -18,6 +18,14 @@ const envSchema = z.object({
   COOKIE_SECRET: z.string().min(32),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
   WEB_URL: z.string().default('http://localhost:5173'),
+  STORAGE_PATH: z.string().default('./storage'),
+  NESTING_QUEUE_INLINE: z
+    .string()
+    .optional()
+    .transform((v) => v === 'true' || v === '1'),
+  LEGACY_LAMINATE_DATA_PATH: z.string().optional(),
+  LEGACY_LAMINATE_ASSETS_PATH: z.string().optional(),
+  LAMINATE_IMAGE_URL_PREFIX: z.string().default(''),
 });
 
 function parseEnv() {

@@ -65,7 +65,7 @@ export class SpatialRepository {
 
   delete(orgId: string, id: string) {
     return this.prisma.spatialNode.delete({
-      where: { id, orgId },
+      where: { id },
     });
   }
 

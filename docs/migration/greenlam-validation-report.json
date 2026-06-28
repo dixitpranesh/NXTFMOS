@@ -1,0 +1,152 @@
+{
+  "generatedAt": "2026-06-28T20:07:48.931Z",
+  "sourceJson": "C:\\xampp\\htdocs\\FMOSV2\\frontend\\data\\greenlam.json",
+  "assetsPath": "C:\\xampp\\htdocs\\FMOSV2\\assets\\laminates",
+  "summary": {
+    "totalEntries": 15,
+    "validEntries": 15,
+    "invalidEntries": 0,
+    "duplicateIds": 0,
+    "missingImages": 0,
+    "orphanImages": 0,
+    "missingMetadata": 15
+  },
+  "entries": [
+    {
+      "id": "greenlam_20107_shr",
+      "code": "20107 SHR",
+      "name": "Wool",
+      "valid": true,
+      "issues": []
+    },
+    {
+      "id": "greenlam_20133_eco",
+      "code": "20133 ECO",
+      "name": "Moon Stone",
+      "valid": true,
+      "issues": []
+    },
+    {
+      "id": "greenlam_20201_shr",
+      "code": "20201 SHR",
+      "name": "Maroon",
+      "valid": true,
+      "issues": []
+    },
+    {
+      "id": "greenlam_20270_str",
+      "code": "20270 STR",
+      "name": "Silver Grey",
+      "valid": true,
+      "issues": []
+    },
+    {
+      "id": "greenlam_20277_str",
+      "code": "20277 STR",
+      "name": "Charcoal",
+      "valid": true,
+      "issues": []
+    },
+    {
+      "id": "greenlam_20297_eco",
+      "code": "20297 ECO",
+      "name": "Blue Galaxy",
+      "valid": true,
+      "issues": []
+    },
+    {
+      "id": "greenlam_20362_str",
+      "code": "20362 STR",
+      "name": "Niagara",
+      "valid": true,
+      "issues": []
+    },
+    {
+      "id": "greenlam_20929_shr",
+      "code": "20929 SHR",
+      "name": "Metaline Grey",
+      "valid": true,
+      "issues": []
+    },
+    {
+      "id": "greenlam_20930_eco",
+      "code": "20930 ECO",
+      "name": "Glisten",
+      "valid": true,
+      "issues": []
+    },
+    {
+      "id": "greenlam_20932_shr",
+      "code": "20932 SHR",
+      "name": "Glitter",
+      "valid": true,
+      "issues": []
+    },
+    {
+      "id": "greenlam_25096_eco",
+      "code": "25096 ECO",
+      "name": "Arcana Brown",
+      "valid": true,
+      "issues": []
+    },
+    {
+      "id": "greenlam_25375_str",
+      "code": "25375 STR",
+      "name": "Saturno Walnut",
+      "valid": true,
+      "issues": []
+    },
+    {
+      "id": "greenlam_25580_str",
+      "code": "25580 STR",
+      "name": "Sandstone Grey",
+      "valid": true,
+      "issues": []
+    },
+    {
+      "id": "greenlam_25592_eco",
+      "code": "25592 ECO",
+      "name": "Kota Sage",
+      "valid": true,
+      "issues": []
+    },
+    {
+      "id": "greenlam_25594_shr",
+      "code": "25594 SHR",
+      "name": "Olympia",
+      "valid": true,
+      "issues": []
+    }
+  ],
+  "duplicateIds": [],
+  "missingImages": [],
+  "orphanImages": [],
+  "invalidRecords": [],
+  "schema": {
+    "fields": [
+      "id",
+      "brand",
+      "catalog",
+      "code",
+      "name",
+      "primary_image",
+      "images",
+      "material_type",
+      "status",
+      "collection",
+      "page_number",
+      "source_pdf"
+    ],
+    "finishTypes": [
+      "SHR",
+      "ECO",
+      "STR"
+    ],
+    "brands": [
+      "Greenlam"
+    ],
+    "catalogs": [
+      "Greenlam-Lexus-1-50-mm-Catalogue"
+    ]
+  }
+}

@@ -2,6 +2,7 @@ import type { PrismaClient } from '@prisma/client';
 import type { ManufacturingRuleJson } from '@fmos/shared-validation';
 import { DEFAULT_FURNITURE_TYPE } from '@fmos/shared-constants';
 import { manufacturingRuleJsonSchema } from '@fmos/shared-validation';
+import { cacheKeys, cacheTtl, getCacheService } from '../../lib/cache.service.js';
 
 export interface ResolvedMaterial {
   materialId: string;
@@ -101,12 +102,21 @@ export class RuleLoaderService {
   constructor(private readonly prisma: PrismaClient) {}
 
   async loadRule(orgId: string, furnitureType: string): Promise<ManufacturingRuleJson | null> {
+    const cache = getCacheService();
+    const cacheKey = cacheKeys.rule(orgId, furnitureType);
+    const cached = await cache.get<ManufacturingRuleJson>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
     const orgRule = await this.prisma.ruleRegistry.findFirst({
       where: { orgId, furnitureType },
       orderBy: { updatedAt: 'desc' },
     });
     if (orgRule) {
-      return manufacturingRuleJsonSchema.parse(orgRule.manufacturingRuleJson);
+      const parsed = manufacturingRuleJsonSchema.parse(orgRule.manufacturingRuleJson);
+      await cache.set(cacheKey, parsed, cacheTtl.rule);
+      return parsed;
     }
 
     const globalRule = await this.prisma.globalRuleCatalog.findUnique({
@@ -116,7 +126,9 @@ export class RuleLoaderService {
       return null;
     }
 
-    return manufacturingRuleJsonSchema.parse(globalRule.manufacturingRuleJson);
+    const parsed = manufacturingRuleJsonSchema.parse(globalRule.manufacturingRuleJson);
+    await cache.set(cacheKey, parsed, cacheTtl.rule);
+    return parsed;
   }
 
   getFurnitureType(metadata: Record<string, unknown>): string {

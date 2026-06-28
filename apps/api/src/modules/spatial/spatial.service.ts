@@ -13,6 +13,7 @@ import {
   validateHierarchy,
   validateModuleAttachment,
 } from './spatial.validation.js';
+import { cacheKeys, cacheTtl, getCacheService } from '../../lib/cache.service.js';
 
 export class SpatialService {
   private readonly spatial: SpatialRepository;
@@ -31,10 +32,19 @@ export class SpatialService {
 
   async getTree(orgId: string, projectId: string) {
     await this.assertProject(orgId, projectId);
+    const cache = getCacheService();
+    const cacheKey = cacheKeys.spatialTree(orgId, projectId);
+    const cached = await cache.get<{ nodes: ReturnType<typeof buildSpatialTree> }>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
     const nodes = await this.spatial.findByProject(orgId, projectId);
-    return {
+    const result = {
       nodes: buildSpatialTree(nodes.map((n) => this.spatial.toApi(n))),
     };
+    await cache.set(cacheKey, result, cacheTtl.spatialTree);
+    return result;
   }
 
   async createNode(
@@ -101,6 +111,8 @@ export class SpatialService {
       }
     }
 
+    await getCacheService().del(cacheKeys.spatialTree(orgId, projectId));
+
     return { node: this.spatial.toApi(node), panels };
   }
 
@@ -161,6 +173,8 @@ export class SpatialService {
       }
     }
 
+    await getCacheService().del(cacheKeys.spatialTree(orgId, existing.projectId));
+
     return { node: this.spatial.toApi(updated), panels };
   }
 
@@ -171,6 +185,8 @@ export class SpatialService {
     }
 
     await this.spatial.delete(orgId, nodeId);
+
+    await getCacheService().del(cacheKeys.spatialTree(orgId, existing.projectId));
 
     await this.audit.log({
       orgId,

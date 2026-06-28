@@ -74,3 +74,7 @@ export interface InviteResponse {
 export * from './spatial.js';
 export * from './engineering.js';
 export * from './commercial.js';
+export * from './manufacturing.js';
+export * from './integrations.js';
+export * from './templates.js';
+export * from './laminates.js';

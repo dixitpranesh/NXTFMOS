@@ -11,6 +11,7 @@ import { addDuration, generateSecureToken, hashToken } from '../../lib/crypto.js
 import { AuditRepository, RoleRepository } from '../identity/identity.repository.js';
 import { InviteRepository, MemberRepository, OrganizationRepository } from './tenancy.repository.js';
 import { CapacityService } from '../billing/capacity.service.js';
+import { emitMemberInvited } from '../integrations/integration-events.js';
 
 export class TenancyService {
   private readonly orgs: OrganizationRepository;
@@ -155,6 +156,8 @@ export class TenancyService {
       entityId: invite.id,
       payload: { email: input.email, roleId: input.roleId },
     });
+
+    await emitMemberInvited(this.prisma, orgId, invite.id, input.email);
 
     return {
       inviteId: invite.id,

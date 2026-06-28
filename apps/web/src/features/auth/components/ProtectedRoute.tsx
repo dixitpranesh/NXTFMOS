@@ -5,11 +5,12 @@ import { useAuthStore } from '@/features/auth/stores/auth-store';
 interface ProtectedRouteProps {
   children: ReactNode;
   permission?: string;
+  superUserOnly?: boolean;
 }
 
-export function ProtectedRoute({ children, permission }: ProtectedRouteProps) {
+export function ProtectedRoute({ children, permission, superUserOnly }: ProtectedRouteProps) {
   const location = useLocation();
-  const { accessToken, isInitialized, isLoading, hasPermission } = useAuthStore();
+  const { accessToken, isInitialized, isLoading, hasPermission, user } = useAuthStore();
 
   if (!isInitialized || isLoading) {
     return (
@@ -28,6 +29,15 @@ export function ProtectedRoute({ children, permission }: ProtectedRouteProps) {
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-8">
         <h1 className="text-2xl font-semibold text-slate-900">Access Denied</h1>
         <p className="text-slate-600">You do not have permission to view this page.</p>
+      </div>
+    );
+  }
+
+  if (superUserOnly && !user?.isSuperUser) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-8">
+        <h1 className="text-2xl font-semibold text-slate-900">Access Denied</h1>
+        <p className="text-slate-600">Platform administrator access is required.</p>
       </div>
     );
   }

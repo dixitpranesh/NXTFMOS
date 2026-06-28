@@ -84,3 +84,6 @@ jobs:
 
       - name: Run API tests
         run: npm run test --workspace=@fmos/api
+
+      - name: Security dependency audit
+        run: npm audit --audit-level=high

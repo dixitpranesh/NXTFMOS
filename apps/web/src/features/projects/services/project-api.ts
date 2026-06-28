@@ -36,3 +36,27 @@ export function updateProject(token: string, id: string, data: UpdateProjectInpu
 export function deleteProject(token: string, id: string) {
   return apiRequest<void>(`/v1/projects/${id}`, { method: 'DELETE', token });
 }
+
+const API_BASE = import.meta.env.VITE_API_URL ?? '';
+
+export async function exportFloorPlan(
+  token: string,
+  projectId: string,
+  format: 'dxf' | 'svg' | 'png',
+) {
+  const response = await fetch(
+    `${API_BASE}/v1/projects/${projectId}/export?format=${format}`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'include',
+    },
+  );
+  if (!response.ok) {
+    throw new Error('Export failed');
+  }
+  const blob = await response.blob();
+  const disposition = response.headers.get('Content-Disposition');
+  const fileName =
+    disposition?.match(/filename="(.+)"/)?.[1] ?? `floor-plan.${format}`;
+  return { blob, fileName };
+}

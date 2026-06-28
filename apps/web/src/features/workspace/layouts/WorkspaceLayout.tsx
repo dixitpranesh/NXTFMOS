@@ -29,12 +29,20 @@ export function WorkspaceLayout() {
             </p>
           </div>
         </div>
-        <Link
-          to={`/workspace/${projectId}/settings`}
-          className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
-        >
-          Project settings
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            to={`/workspace/${projectId}/manufacturing`}
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+          >
+            Manufacturing
+          </Link>
+          <Link
+            to={`/workspace/${projectId}/settings`}
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+          >
+            Project settings
+          </Link>
+        </div>
       </header>
       <Outlet />
     </div>

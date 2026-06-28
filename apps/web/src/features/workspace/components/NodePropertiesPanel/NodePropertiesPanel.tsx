@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import type { ApiSpatialNode } from '@fmos/shared-types';
+import type { ApiLaminate, ApiSpatialNode } from '@fmos/shared-types';
 import { useDebounceSave } from '../../hooks/useDebounceSave';
+import { ModuleLaminateField } from '@/features/laminates/components/LaminateDetailsPanel';
 
 interface NodePropertiesPanelProps {
   projectId: string;
@@ -27,6 +28,28 @@ export function NodePropertiesPanel({ projectId, node, editLocked }: NodePropert
     });
     return () => subscription.unsubscribe();
   }, [watch, node, editLocked, scheduleSave]);
+
+  const laminateId =
+    node?.nodeType === 'module' && node.metadata && typeof node.metadata.laminateId === 'string'
+      ? node.metadata.laminateId
+      : null;
+
+  const handleLaminateSelect = (laminate: ApiLaminate | null) => {
+    if (!node || editLocked) return;
+    const metadata = { ...(node.metadata ?? {}) };
+    if (laminate) {
+      metadata.laminateId = laminate.id;
+      metadata.textureUrl = laminate.textureUrl;
+      metadata.laminateCode = laminate.code;
+      metadata.primaryImagePath = laminate.primaryImagePath;
+    } else {
+      delete metadata.laminateId;
+      delete metadata.textureUrl;
+      delete metadata.laminateCode;
+      delete metadata.primaryImagePath;
+    }
+    scheduleSave(node.id, { version: node.version, metadata });
+  };
 
   if (!node) {
     return (
@@ -92,6 +115,11 @@ export function NodePropertiesPanel({ projectId, node, editLocked }: NodePropert
             <span className="text-slate-600">Depth (mm)</span>
             <input type="number" className="w-full rounded border px-2 py-1" disabled={editLocked} {...register('depthMm', { valueAsNumber: true })} />
           </label>
+          <ModuleLaminateField
+            laminateId={laminateId}
+            disabled={editLocked}
+            onSelect={handleLaminateSelect}
+          />
           <div className="col-span-2 text-xs text-slate-500">
             attachment_ref_v3: {node.attachmentRefV3}
           </div>

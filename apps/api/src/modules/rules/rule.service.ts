@@ -3,6 +3,7 @@ import type { ApiRuleRegistry } from '@fmos/shared-types';
 import type { CreateRuleInput, UpdateRuleInput } from '@fmos/shared-validation';
 import { manufacturingRuleJsonSchema } from '@fmos/shared-validation';
 import { NotFoundError } from '../../lib/errors.js';
+import { cacheKeys, getCacheService } from '../../lib/cache.service.js';
 
 export class RuleRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -112,6 +113,7 @@ export class RuleService {
 
   async create(orgId: string, input: CreateRuleInput) {
     const rule = await this.repo.create(orgId, input);
+    await getCacheService().del(cacheKeys.rule(orgId, input.furnitureType));
     return { rule: this.repo.toApi(rule) };
   }
 
@@ -121,6 +123,7 @@ export class RuleService {
       throw new NotFoundError('Rule not found or not editable');
     }
     await this.repo.update(orgId, id, input);
+    await getCacheService().del(cacheKeys.rule(orgId, existing.furnitureType));
     const updated = await this.repo.findById(orgId, id);
     return { rule: this.repo.toApi(updated!) };
   }

@@ -1,35 +1,125 @@
+import { lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthLayout } from '@/shared/layouts/AuthLayout';
 import { AppLayout } from '@/shared/layouts/AppLayout';
 import { SettingsLayout } from '@/shared/layouts/SettingsLayout';
-import { WorkspaceLayout } from '@/features/workspace/layouts/WorkspaceLayout';
 import { ProtectedRoute } from '@/features/auth/components/ProtectedRoute';
-import { LoginPage } from '@/features/auth/pages/LoginPage';
-import { RegisterPage } from '@/features/auth/pages/RegisterPage';
-import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage';
-import { DashboardPage } from '@/features/dashboard/pages/DashboardPage';
-import { ProjectListPage } from '@/features/projects/pages/ProjectListPage';
-import { ProjectCreatePage } from '@/features/projects/pages/ProjectCreatePage';
-import { ProjectSettingsPage } from '@/features/projects/pages/ProjectSettingsPage';
-import { WorkspacePage } from '@/features/workspace/pages/WorkspacePage';
-import { RuleManagerPage } from '@/features/admin/rules/pages/RuleManagerPage';
-import { MaterialsAdminPage } from '@/features/admin/materials/pages/MaterialsAdminPage';
-import { PortalRoute } from '@/features/portal/pages/PortalRoute';
-import { BillingPage } from '@/features/billing/pages/BillingPage';
-import { MembersPage } from '@/features/settings/pages/MembersPage';
-import { OrgSettingsPage } from '@/features/settings/pages/OrgSettingsPage';
+
+const LoginPage = lazy(() =>
+  import('@/features/auth/pages/LoginPage').then((m) => ({ default: m.LoginPage })),
+);
+const RegisterPage = lazy(() =>
+  import('@/features/auth/pages/RegisterPage').then((m) => ({ default: m.RegisterPage })),
+);
+const ForgotPasswordPage = lazy(() =>
+  import('@/features/auth/pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })),
+);
+const DashboardPage = lazy(() =>
+  import('@/features/dashboard/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+);
+const ProjectListPage = lazy(() =>
+  import('@/features/projects/pages/ProjectListPage').then((m) => ({ default: m.ProjectListPage })),
+);
+const ProjectCreatePage = lazy(() =>
+  import('@/features/projects/pages/ProjectCreatePage').then((m) => ({ default: m.ProjectCreatePage })),
+);
+const ProjectSettingsPage = lazy(() =>
+  import('@/features/projects/pages/ProjectSettingsPage').then((m) => ({ default: m.ProjectSettingsPage })),
+);
+const WorkspaceLayout = lazy(() =>
+  import('@/features/workspace/layouts/WorkspaceLayout').then((m) => ({ default: m.WorkspaceLayout })),
+);
+const WorkspacePage = lazy(() =>
+  import('@/features/workspace/pages/WorkspacePage').then((m) => ({ default: m.WorkspacePage })),
+);
+const RuleManagerPage = lazy(() =>
+  import('@/features/admin/rules/pages/RuleManagerPage').then((m) => ({ default: m.RuleManagerPage })),
+);
+const MaterialsAdminPage = lazy(() =>
+  import('@/features/admin/materials/pages/MaterialsAdminPage').then((m) => ({ default: m.MaterialsAdminPage })),
+);
+const PortalRoute = lazy(() =>
+  import('@/features/portal/pages/PortalRoute').then((m) => ({ default: m.PortalRoute })),
+);
+const BillingPage = lazy(() =>
+  import('@/features/billing/pages/BillingPage').then((m) => ({ default: m.BillingPage })),
+);
+const MembersPage = lazy(() =>
+  import('@/features/settings/pages/MembersPage').then((m) => ({ default: m.MembersPage })),
+);
+const OrgSettingsPage = lazy(() =>
+  import('@/features/settings/pages/OrgSettingsPage').then((m) => ({ default: m.OrgSettingsPage })),
+);
+const ManufacturingPage = lazy(() =>
+  import('@/features/manufacturing/pages/ManufacturingPage').then((m) => ({ default: m.ManufacturingPage })),
+);
+const IntegrationsPage = lazy(() =>
+  import('@/features/integrations/pages/IntegrationsPage').then((m) => ({ default: m.IntegrationsPage })),
+);
+const DataExportPage = lazy(() =>
+  import('@/features/gdpr/pages/DataExportPage').then((m) => ({ default: m.DataExportPage })),
+);
+const TemplatesPage = lazy(() =>
+  import('@/features/templates/pages/TemplatesPage').then((m) => ({ default: m.TemplatesPage })),
+);
+const PlatformAdminPage = lazy(() =>
+  import('@/features/platform/pages/PlatformAdminPage').then((m) => ({ default: m.PlatformAdminPage })),
+);
+const InventoryPage = lazy(() =>
+  import('@/features/admin/inventory/pages/InventoryPage').then((m) => ({ default: m.InventoryPage })),
+);
+
+function RouteFallback() {
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center">
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+    </div>
+  );
+}
+
+function Lazy({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<RouteFallback />}>{children}</Suspense>;
+}
 
 export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
         <Route element={<AuthLayout />}>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route
+            path="/login"
+            element={
+              <Lazy>
+                <LoginPage />
+              </Lazy>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <Lazy>
+                <RegisterPage />
+              </Lazy>
+            }
+          />
+          <Route
+            path="/forgot-password"
+            element={
+              <Lazy>
+                <ForgotPasswordPage />
+              </Lazy>
+            }
+          />
         </Route>
 
-        <Route path="/portal/:token" element={<PortalRoute />} />
+        <Route
+          path="/portal/:token"
+          element={
+            <Lazy>
+              <PortalRoute />
+            </Lazy>
+          }
+        />
 
         <Route
           element={
@@ -38,13 +128,29 @@ export function AppRouter() {
             </ProtectedRoute>
           }
         >
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/projects" element={<ProjectListPage />} />
+          <Route
+            path="/dashboard"
+            element={
+              <Lazy>
+                <DashboardPage />
+              </Lazy>
+            }
+          />
+          <Route
+            path="/projects"
+            element={
+              <Lazy>
+                <ProjectListPage />
+              </Lazy>
+            }
+          />
           <Route
             path="/projects/new"
             element={
               <ProtectedRoute permission="projects.create">
-                <ProjectCreatePage />
+                <Lazy>
+                  <ProjectCreatePage />
+                </Lazy>
               </ProtectedRoute>
             }
           />
@@ -52,7 +158,9 @@ export function AppRouter() {
             path="/admin/rules"
             element={
               <ProtectedRoute permission="rules.manage">
-                <RuleManagerPage />
+                <Lazy>
+                  <RuleManagerPage />
+                </Lazy>
               </ProtectedRoute>
             }
           />
@@ -60,7 +168,39 @@ export function AppRouter() {
             path="/admin/materials"
             element={
               <ProtectedRoute permission="materials.manage">
-                <MaterialsAdminPage />
+                <Lazy>
+                  <MaterialsAdminPage />
+                </Lazy>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/inventory"
+            element={
+              <ProtectedRoute permission="materials.manage">
+                <Lazy>
+                  <InventoryPage />
+                </Lazy>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/templates"
+            element={
+              <ProtectedRoute permission="templates.read">
+                <Lazy>
+                  <TemplatesPage />
+                </Lazy>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/platform/admin"
+            element={
+              <ProtectedRoute superUserOnly>
+                <Lazy>
+                  <PlatformAdminPage />
+                </Lazy>
               </ProtectedRoute>
             }
           />
@@ -71,7 +211,9 @@ export function AppRouter() {
               path="org"
               element={
                 <ProtectedRoute permission="org.manage">
-                  <OrgSettingsPage />
+                  <Lazy>
+                    <OrgSettingsPage />
+                  </Lazy>
                 </ProtectedRoute>
               }
             />
@@ -79,7 +221,9 @@ export function AppRouter() {
               path="members"
               element={
                 <ProtectedRoute permission="org.invite">
-                  <MembersPage />
+                  <Lazy>
+                    <MembersPage />
+                  </Lazy>
                 </ProtectedRoute>
               }
             />
@@ -87,7 +231,29 @@ export function AppRouter() {
               path="billing"
               element={
                 <ProtectedRoute permission="billing.manage">
-                  <BillingPage />
+                  <Lazy>
+                    <BillingPage />
+                  </Lazy>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="integrations"
+              element={
+                <ProtectedRoute permission="org.manage">
+                  <Lazy>
+                    <IntegrationsPage />
+                  </Lazy>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="data-export"
+              element={
+                <ProtectedRoute permission="billing.manage">
+                  <Lazy>
+                    <DataExportPage />
+                  </Lazy>
                 </ProtectedRoute>
               }
             />
@@ -98,16 +264,37 @@ export function AppRouter() {
           path="/workspace/:projectId"
           element={
             <ProtectedRoute permission="projects.read">
-              <WorkspaceLayout />
+              <Lazy>
+                <WorkspaceLayout />
+              </Lazy>
             </ProtectedRoute>
           }
         >
-          <Route index element={<WorkspacePage />} />
+          <Route
+            index
+            element={
+              <Lazy>
+                <WorkspacePage />
+              </Lazy>
+            }
+          />
+          <Route
+            path="manufacturing"
+            element={
+              <ProtectedRoute permission="optimization.run">
+                <Lazy>
+                  <ManufacturingPage />
+                </Lazy>
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="settings"
             element={
               <ProtectedRoute permission="projects.update">
-                <ProjectSettingsPage />
+                <Lazy>
+                  <ProjectSettingsPage />
+                </Lazy>
               </ProtectedRoute>
             }
           />

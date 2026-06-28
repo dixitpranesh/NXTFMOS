@@ -5,13 +5,17 @@
   "description": "Next Gen Furniture Manufacturing Operating System",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "e2e"
   ],
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev --parallel",
     "lint": "turbo run lint",
     "test": "turbo run test",
+    "test:e2e": "npm run test --workspace=@fmos/e2e",
+    "test:load": "echo Run k6 scripts in tests/load/ — see tests/load/README.md",
+    "audit:security": "npm audit --audit-level=high",
     "typecheck": "turbo run typecheck",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md}\"",
@@ -19,7 +23,10 @@
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed/index.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "migrate:legacy-config": "tsx scripts/migrate-legacy-config.ts",
+    "validate:greenlam": "tsx scripts/validate-greenlam-catalog.ts",
+    "import:greenlam": "tsx scripts/import-greenlam-catalog.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.28.0",

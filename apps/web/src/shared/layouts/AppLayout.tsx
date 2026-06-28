@@ -18,7 +18,13 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <aside className="hidden w-64 flex-shrink-0 border-r border-slate-200 bg-white lg:block">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-white"
+      >
+        Skip to main content
+      </a>
+      <aside className="hidden w-64 flex-shrink-0 border-r border-slate-200 bg-white lg:block" aria-label="Primary">
         <div className="border-b border-slate-200 px-6 py-5">
           <Link to="/dashboard" className="text-lg font-bold text-brand-700">
             FMOS
@@ -57,16 +63,40 @@ export function AppLayout() {
           </PermissionGate>
           <PermissionGate permission="materials.manage">
             <NavLink
-              to="/admin/materials"
+              to="/admin/inventory"
               className={({ isActive }) =>
                 `block rounded-lg px-3 py-2 text-sm font-medium ${
                   isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100'
                 }`
               }
             >
-              Materials
+              Inventory
             </NavLink>
           </PermissionGate>
+          <PermissionGate permission="templates.read">
+            <NavLink
+              to="/templates"
+              className={({ isActive }) =>
+                `block rounded-lg px-3 py-2 text-sm font-medium ${
+                  isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100'
+                }`
+              }
+            >
+              Templates
+            </NavLink>
+          </PermissionGate>
+          {user?.isSuperUser && (
+            <NavLink
+              to="/platform/admin"
+              className={({ isActive }) =>
+                `block rounded-lg px-3 py-2 text-sm font-medium ${
+                  isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100'
+                }`
+              }
+            >
+              Platform Admin
+            </NavLink>
+          )}
           <NavLink
             to="/settings/members"
             className={({ isActive }) =>
@@ -98,7 +128,7 @@ export function AppLayout() {
             </button>
           </div>
         </header>
-        <main className="flex-1 p-6">
+        <main id="main-content" className="flex-1 p-6" tabIndex={-1}>
           <Outlet />
         </main>
       </div>

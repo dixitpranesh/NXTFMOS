@@ -26,6 +26,10 @@ model Organization {
   materials    Material[]
   ruleRegistries RuleRegistry[]
   bomAuditLogs BomAuditLog[]
+  apiKeys      ApiKey[]
+  webhookConfigs WebhookConfig[]
+  templates    Template[]
+  gdprJobs     GdprJob[]
 
   @@map("organizations")
 }
@@ -35,6 +39,7 @@ model User {
   email        String    @unique @db.VarChar(255)
   passwordHash String    @map("password_hash") @db.VarChar(255)
   isSuperUser  Boolean   @default(false) @map("is_super_user")
+  lockedAt     DateTime? @map("locked_at")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
   deletedAt    DateTime? @map("deleted_at")
@@ -200,6 +205,7 @@ model Project {
   org          Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
   spatialNodes SpatialNode[]
   quotes       Quote[]
+  optimizationRuns OptimizationRun[]
 
   @@index([orgId])
   @@index([orgId, quoteStatus])
@@ -356,6 +362,8 @@ model Panel {
 
   module   SpatialNode @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   material Material?   @relation(fields: [materialId], references: [id])
+  layoutItems SheetLayoutItem[]
+  cutlistItems CutlistItem[]
 
   @@index([moduleId])
   @@index([orgId])
@@ -531,4 +539,263 @@ model QuoteTransitionIdempotency {
 
   @@unique([quoteId, idempotencyKey])
   @@map("quote_transition_idempotency")
+}
+
+model OptimizationRun {
+  id            String    @id @default(uuid())
+  orgId         String    @map("org_id")
+  projectId     String    @map("project_id")
+  status        String    @default("pending") @db.VarChar(20)
+  algorithm     String    @default("guillotine") @db.VarChar(20)
+  kerfMm        Decimal   @default(3) @map("kerf_mm") @db.Decimal(5, 2)
+  sheetLengthMm Decimal   @default(2440) @map("sheet_length_mm") @db.Decimal(10, 2)
+  sheetWidthMm  Decimal   @default(1220) @map("sheet_width_mm") @db.Decimal(10, 2)
+  wastePct      Decimal?  @map("waste_pct") @db.Decimal(5, 2)
+  startedAt     DateTime? @map("started_at")
+  completedAt   DateTime? @map("completed_at")
+  errorMessage  String?   @map("error_message") @db.Text
+  createdBy     String?   @map("created_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  project        Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  layoutItems    SheetLayoutItem[]
+  cutlistItems   CutlistItem[]
+  cncMetadata    CncMetadata?
+  exportArtifacts ExportArtifact[]
+
+  @@index([orgId, projectId])
+  @@index([status])
+  @@map("optimization_runs")
+}
+
+model SheetLayoutItem {
+  id                String  @id @default(uuid())
+  orgId             String  @map("org_id")
+  optimizationRunId String  @map("optimization_run_id")
+  sheetIndex        Int     @map("sheet_index")
+  panelId           String  @map("panel_id")
+  xMm               Decimal @map("x_mm") @db.Decimal(10, 2)
+  yMm               Decimal @map("y_mm") @db.Decimal(10, 2)
+  rotated           Boolean @default(false)
+  placedLengthMm    Decimal @map("placed_length_mm") @db.Decimal(10, 2)
+  placedWidthMm     Decimal @map("placed_width_mm") @db.Decimal(10, 2)
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  run   OptimizationRun @relation(fields: [optimizationRunId], references: [id], onDelete: Cascade)
+  panel Panel           @relation(fields: [panelId], references: [id], onDelete: Cascade)
+
+  @@index([optimizationRunId])
+  @@index([panelId])
+  @@map("sheet_layout_items")
+}
+
+model CutlistItem {
+  id                String   @id @default(uuid())
+  orgId             String   @map("org_id")
+  optimizationRunId String   @map("optimization_run_id")
+  panelId           String   @map("panel_id")
+  sheetIndex        Int      @map("sheet_index")
+  cutSequence       Int      @map("cut_sequence")
+  panelRole         String   @map("panel_role") @db.VarChar(20)
+  lengthMm          Decimal  @map("length_mm") @db.Decimal(10, 2)
+  widthMm           Decimal  @map("width_mm") @db.Decimal(10, 2)
+  thicknessMm       Decimal  @map("thickness_mm") @db.Decimal(10, 2)
+  materialName      String?  @map("material_name") @db.VarChar(255)
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  run   OptimizationRun @relation(fields: [optimizationRunId], references: [id], onDelete: Cascade)
+  panel Panel           @relation(fields: [panelId], references: [id], onDelete: Cascade)
+
+  @@index([optimizationRunId])
+  @@map("cutlist_items")
+}
+
+model CncMetadata {
+  id                String   @id @default(uuid())
+  orgId             String   @map("org_id")
+  optimizationRunId String   @unique @map("optimization_run_id")
+  machineProfile    String   @default("generic-router-v1") @map("machine_profile") @db.VarChar(50)
+  validationPassed  Boolean  @default(false) @map("validation_passed")
+  validationErrors  Json?    @map("validation_errors")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  run OptimizationRun @relation(fields: [optimizationRunId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@map("cnc_metadata")
+}
+
+model ExportArtifact {
+  id                String    @id @default(uuid())
+  orgId             String    @map("org_id")
+  optimizationRunId String    @map("optimization_run_id")
+  artifactType      String    @map("artifact_type") @db.VarChar(20)
+  storageKey        String    @map("storage_key") @db.VarChar(500)
+  fileName          String    @map("file_name") @db.VarChar(255)
+  mimeType          String    @map("mime_type") @db.VarChar(100)
+  expiresAt         DateTime? @map("expires_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  run OptimizationRun @relation(fields: [optimizationRunId], references: [id], onDelete: Cascade)
+
+  @@index([optimizationRunId])
+  @@index([orgId])
+  @@map("export_artifacts")
+}
+
+model ApiKey {
+  id         String    @id @default(uuid())
+  orgId      String    @map("org_id")
+  name       String    @db.VarChar(100)
+  keyPrefix  String    @map("key_prefix") @db.VarChar(32)
+  secretHash String    @map("secret_hash") @db.VarChar(64)
+  scopes     Json
+  revokedAt  DateTime? @map("revoked_at")
+  createdBy  String?   @map("created_by")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([keyPrefix])
+  @@map("api_keys")
+}
+
+model WebhookConfig {
+  id         String   @id @default(uuid())
+  orgId      String   @map("org_id")
+  url        String   @db.VarChar(500)
+  events     Json
+  secretHash String   @map("signing_secret") @db.VarChar(128)
+  enabled    Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  org        Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  deliveries WebhookDelivery[]
+
+  @@index([orgId])
+  @@map("webhook_configs")
+}
+
+model WebhookDelivery {
+  id              String    @id @default(uuid())
+  orgId           String    @map("org_id")
+  webhookConfigId String    @map("webhook_config_id")
+  eventType       String    @map("event_type") @db.VarChar(50)
+  payload         Json
+  status          String    @default("pending") @db.VarChar(20)
+  responseCode    Int?      @map("response_code")
+  attemptCount    Int       @default(0) @map("attempt_count")
+  deliveredAt     DateTime? @map("delivered_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  config WebhookConfig @relation(fields: [webhookConfigId], references: [id], onDelete: Cascade)
+
+  @@index([webhookConfigId])
+  @@index([orgId, createdAt])
+  @@map("webhook_deliveries")
+}
+
+model Template {
+  id            String   @id @default(uuid())
+  orgId         String   @map("org_id")
+  name          String   @db.VarChar(255)
+  description   String?  @db.Text
+  furnitureType String   @map("furniture_type") @db.VarChar(50)
+  createdBy     String?  @map("created_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  org   Organization   @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  items TemplateItem[]
+
+  @@index([orgId])
+  @@map("templates")
+}
+
+model TemplateItem {
+  id         String @id @default(uuid())
+  orgId      String @map("org_id")
+  templateId String @map("template_id")
+  nodeType   String @map("node_type") @db.VarChar(20)
+  geometry   Json
+  metadata   Json   @default("{}")
+  sortOrder  Int    @default(0) @map("sort_order")
+
+  template Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId])
+  @@map("template_items")
+}
+
+model GdprJob {
+  id           String    @id @default(uuid())
+  orgId        String    @map("org_id")
+  jobType      String    @map("job_type") @db.VarChar(20)
+  status       String    @default("pending") @db.VarChar(20)
+  storageKey   String?   @map("storage_key") @db.VarChar(500)
+  fileName     String?   @map("file_name") @db.VarChar(255)
+  errorMessage String?   @map("error_message") @db.Text
+  requestedBy  String?   @map("requested_by")
+  expiresAt    DateTime? @map("expires_at")
+  completedAt  DateTime? @map("completed_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, jobType])
+  @@index([status])
+  @@map("gdpr_jobs")
+}
+
+/// Migrated legacy FMOS V2 JSON configuration bundles (sections, rules, catalogs).
+model PlatformConfigEntry {
+  id            String   @id @default(uuid())
+  configKey     String   @unique @map("config_key") @db.VarChar(100)
+  category      String   @db.VarChar(50)
+  version       String   @default("1.0.0") @db.VarChar(20)
+  schemaVersion String   @default("legacy_v2") @map("schema_version") @db.VarChar(30)
+  sourceFile    String?  @map("source_file") @db.VarChar(255)
+  checksum      String?  @db.VarChar(64)
+  payload       Json
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([category])
+  @@map("platform_config_entries")
+}
+
+/// Imported laminate catalog entries (Greenlam and future brands).
+model LaminateCatalog {
+  id               String   @id @db.VarChar(100)
+  catalogSource    String   @default("greenlam") @map("catalog_source") @db.VarChar(50)
+  brand            String   @db.VarChar(100)
+  catalog          String   @db.VarChar(255)
+  collection       String   @default("") @db.VarChar(255)
+  code             String   @db.VarChar(50)
+  name             String   @db.VarChar(255)
+  finishType       String?  @map("finish_type") @db.VarChar(20)
+  pageNumber       Int?     @map("page_number")
+  sourcePdf        String?  @map("source_pdf") @db.VarChar(255)
+  primaryImagePath String   @map("primary_image_path") @db.VarChar(512)
+  images           Json
+  materialType     String   @default("Laminate") @map("material_type") @db.VarChar(50)
+  status           String   @default("active") @db.VarChar(20)
+  metadata         Json     @default("{}")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@index([brand])
+  @@index([catalog])
+  @@index([catalogSource])
+  @@index([finishType])
+  @@index([status])
+  @@index([name])
+  @@index([code])
+  @@map("laminate_catalog")
 }

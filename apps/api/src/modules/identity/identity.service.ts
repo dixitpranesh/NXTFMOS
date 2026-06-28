@@ -221,6 +221,10 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
+    if (user.lockedAt) {
+      throw new UnauthorizedError('Account is locked');
+    }
+
     const valid = await this.verifyPassword(user.passwordHash, input.password);
     if (!valid) {
       throw new UnauthorizedError('Invalid email or password');

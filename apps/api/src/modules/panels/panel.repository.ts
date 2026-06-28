@@ -1,6 +1,7 @@
-import type { PrismaClient } from '@prisma/client';
+import type { PrismaClient, Prisma } from '@prisma/client';
 import type { ApiPanel } from '@fmos/shared-types';
 import type { GeneratedPanelDraft } from './layout-engine.service.js';
+import { computeBoringPoints } from './boring-points.service.js';
 
 export class PanelRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -34,20 +35,24 @@ export class PanelRepository {
       return [];
     }
 
-    await this.prisma.panel.createMany({
-      data: drafts.map((d) => ({
-        orgId,
-        moduleId,
-        panelRole: d.panelRole,
-        lengthMm: d.lengthMm,
-        widthMm: d.widthMm,
-        thicknessMm: d.thicknessMm,
-        grainVector: d.grainVector,
-        materialId: d.materialId,
-        edgeBand: d.edgeBand,
-        boringPoints: [],
-      })),
-    });
+    await this.prisma.$transaction(
+      drafts.map((d) =>
+        this.prisma.panel.create({
+          data: {
+            orgId,
+            moduleId,
+            panelRole: d.panelRole,
+            lengthMm: d.lengthMm,
+            widthMm: d.widthMm,
+            thicknessMm: d.thicknessMm,
+            grainVector: d.grainVector,
+            materialId: d.materialId,
+            edgeBand: d.edgeBand,
+            boringPoints: computeBoringPoints(d) as unknown as Prisma.InputJsonValue,
+          },
+        }),
+      ),
+    );
 
     return this.findByModule(orgId, moduleId);
   }

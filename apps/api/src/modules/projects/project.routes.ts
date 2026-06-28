@@ -9,11 +9,15 @@ import { ProjectService } from './project.service.js';
 import { editLockGuardForProject } from '../../middleware/edit-lock-guard.js';
 import { RuleEngineService } from '../panels/panel.service.js';
 import { BomService } from '../bom/bom.service.js';
+import { FloorPlanExportService } from '../export/floor-plan.service.js';
+import { floorPlanExportSchema } from '@fmos/shared-validation';
+import { emitValidationComplete } from '../integrations/integration-events.js';
 
 export async function projectRoutes(app: FastifyInstance) {
   const projectService = new ProjectService(app.prisma);
   const ruleEngine = new RuleEngineService(app.prisma);
   const bomService = new BomService(app.prisma);
+  const floorPlanService = new FloorPlanExportService(app.prisma);
 
   app.get('/', {
     preHandler: [app.authenticate, app.authorize('projects.read')],
@@ -83,7 +87,9 @@ export async function projectRoutes(app: FastifyInstance) {
     preHandler: [app.authenticate, app.authorize('manufacturing.run')],
     handler: async (request, reply) => {
       const { id } = request.params as { id: string };
-      const result = await ruleEngine.validateProject(request.authUser!.orgId, id);
+      const orgId = request.authUser!.orgId;
+      const result = await ruleEngine.validateProject(orgId, id);
+      await emitValidationComplete(orgId, id, result.passed, result.panelCount);
       return reply.send(result);
     },
   });
@@ -109,6 +115,31 @@ export async function projectRoutes(app: FastifyInstance) {
         body,
       );
       return reply.send(result);
+    },
+  });
+
+  app.get('/:id/export', {
+    preHandler: [app.authenticate, app.authorize('projects.read')],
+    handler: async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const query = floorPlanExportSchema.parse(request.query);
+      const result = await floorPlanService.export(
+        request.authUser!.orgId,
+        id,
+        query.format,
+      );
+
+      if (result.isBinary) {
+        return reply
+          .header('Content-Type', result.mimeType)
+          .header('Content-Disposition', `attachment; filename="${result.fileName}"`)
+          .send(result.content as Buffer);
+      }
+
+      return reply
+        .header('Content-Type', result.mimeType)
+        .header('Content-Disposition', `attachment; filename="${result.fileName}"`)
+        .send(result.content as string);
     },
   });
 }

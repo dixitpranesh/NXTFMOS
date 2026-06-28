@@ -3,6 +3,7 @@ import type { PlanLimits } from '@fmos/shared-constants';
 import type { CapacityResource } from '@fmos/shared-constants';
 import { BusinessRuleError } from '../../lib/errors.js';
 import { SubscriptionRepository } from '../tenancy/tenancy.repository.js';
+import { cacheKeys, cacheTtl, getCacheService } from '../../lib/cache.service.js';
 
 export class CapacityService {
   private readonly subscriptionRepo: SubscriptionRepository;
@@ -12,11 +13,24 @@ export class CapacityService {
   }
 
   async getPlanLimits(orgId: string): Promise<PlanLimits> {
+    const cache = getCacheService();
+    const cacheKey = cacheKeys.planLimits(orgId);
+    const cached = await cache.get<PlanLimits>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
     const subscription = await this.subscriptionRepo.findByOrgId(orgId);
     if (!subscription?.plan?.limits) {
       throw new BusinessRuleError('Organization subscription not found');
     }
-    return subscription.plan.limits as unknown as PlanLimits;
+    const limits = subscription.plan.limits as unknown as PlanLimits;
+    await cache.set(cacheKey, limits, cacheTtl.planLimits);
+    return limits;
+  }
+
+  async invalidatePlanLimits(orgId: string): Promise<void> {
+    await getCacheService().del(cacheKeys.planLimits(orgId));
   }
 
   async checkLimit(
